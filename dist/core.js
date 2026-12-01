@@ -1,8 +1,8 @@
 (function(root){
   'use strict';
   const GRAVITY=1550,JUMP=-550,SECOND_JUMP=-490,MAX_HAZARD_HEIGHT=64,SCENE_COUNT=7;
-  const POWERUPS={fast:{duration:8,multiplier:2},slow:{duration:8,multiplier:.5},shield:{duration:6}};
-  const paceAt=seconds=>230+210*(1-Math.exp(-Math.max(0,seconds)/65));
+  const POWERUPS={fast:{duration:8,multiplier:2},slow:{duration:8,multiplier:.5},shield:{duration:6},heal:{hearts:1}};
+  const paceAt=distance=>230*Math.pow(1.1,Math.floor(Math.max(0,distance)/100));
   function sceneAt(distance,order){const section=Math.floor(distance/450),t=Math.max(0,Math.min(1,(distance%450-350)/100)),at=i=>order?order[i%SCENE_COUNT]:i%SCENE_COUNT;return {from:at(section),to:at(section+1),mix:t*t*(3-2*t)};}
   function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
   class Run {
@@ -14,16 +14,16 @@
       if(this.sceneOrder[0]===previousScene)[this.sceneOrder[0],this.sceneOrder[1]]=[this.sceneOrder[1],this.sceneOrder[0]];
       this.scenerySeed=Math.floor(this.random()*65536);
       this.camera=0;this.distance=0;this.time=0;this.baseSpeed=paceAt(0);this.speed=this.baseSpeed;this.health=3;this.coinCount=0;this.score=0;this.state='ready';this.cause='';this.events=[];this.platformSerial=0;this.powerupSerial=1;
-      this.effects={speedMode:null,speedTime:0,shieldTime:0};
+      this.effects={speedMode:null,speedTime:0,speedFactor:1,shieldTime:0};
       this.platforms=[{x:-200,y:this.base,w:1580+Math.floor(this.random()*180),seed:this.scenerySeed}];
       const ox=this.anchor()+420+Math.floor(this.random()*80),kind=Math.floor(this.random()*3),h=kind===0?28:kind===1?44+Math.floor(this.random()*21):26;
       this.obstacles=[{x:this.anchor()+155+Math.floor(this.random()*70),y:this.base-118,w:40,h:32,type:'overhead',hit:false},{x:ox,y:this.base-h,w:kind===0?56:kind===1?30:28,h,type:['pair','tall','rock'][kind],hit:false}];
-      this.coins=[];this.pickups=[{x:ox+220,y:this.base-84,w:30,h:30,type:['fast','slow','shield'][Math.floor(this.random()*3)],taken:false}];
+      this.coins=[];this.pickups=[{x:ox+220,y:this.base-84,w:30,h:30,type:['fast','slow','shield','heal'][Math.floor(this.random()*4)],taken:false}];
       this.player={x:this.anchor(),y:this.base-38,w:22,h:38,vy:0,grounded:true,jumps:0,invincible:0,coyote:.1,buffer:0,gravityScale:1};
       for(let i=0;i<5;i++)this.coins.push({x:340+i*35,y:this.base-29,w:14,h:18,taken:false});this.generate();
     }
     anchor(){return Math.min(200,this.width*.22);}
-    get speedMultiplier(){return this.effects.speedTime>0?POWERUPS[this.effects.speedMode].multiplier:1;}
+    get speedMultiplier(){return this.effects.speedTime>0?this.effects.speedFactor:1;}
     start(){this.reset();this.state='playing';}
     pause(){if(this.state==='playing')this.state='paused';else if(this.state==='paused')this.state='playing';}
     jump(){
@@ -33,8 +33,9 @@
     }
     applyPowerup(type){
       if(!POWERUPS[type])return false;
+      if(type==='heal'){const before=this.health;this.health=Math.min(3,this.health+POWERUPS.heal.hearts);this.events.push({type:'heal',amount:this.health-before,x:this.player.x+10,y:this.player.y});return true;}
       if(type==='shield')this.effects.shieldTime=POWERUPS.shield.duration;
-      else{this.effects.speedMode=type;this.effects.speedTime=POWERUPS[type].duration;}
+      else{this.effects.speedFactor=this.speedMultiplier*POWERUPS[type].multiplier;this.effects.speedMode=type;this.effects.speedTime=POWERUPS[type].duration;}
       this.speed=this.baseSpeed*this.speedMultiplier;this.events.push({type:'powerup',powerup:type,x:this.player.x+10,y:this.player.y});return true;
     }
     generate(){
@@ -45,7 +46,7 @@
         const width=powerLane?620+r()*150:500+r()*260,y=this.base-Math.floor(r()*3)*16;
         const next={x:last.x+last.w+gap,y,w:width,seed:Math.floor(r()*65536)};this.platforms.push(next);
         const pattern=r(),ox=next.x+170+r()*Math.max(0,width-390);let hazard=null;
-        if(powerLane){const type=['fast','slow','shield'][this.powerupSerial++%3];this.pickups.push({x:next.x+width*.5,y:y-84,w:30,h:30,type,taken:false});}
+        if(powerLane){const type=['heal','fast','heal','slow','heal','shield'][this.powerupSerial++%6];this.pickups.push({x:next.x+width*.5,y:y-84,w:30,h:30,type,taken:false});}
         else if(pattern<.2)hazard={x:ox,y:y-118,w:40,h:32,type:'overhead',hit:false};
         else if(pattern<.4)hazard={x:ox,y:y-28,w:56,h:28,type:'pair',hit:false};
         else if(pattern<.62){const h=44+Math.floor(r()*21);hazard={x:ox,y:y-h,w:30,h,type:'tall',hit:false};}
@@ -58,13 +59,14 @@
       }
     }
     die(cause){if(this.state!=='playing')return;this.state='dead';this.cause=cause;this.events.push({type:'die',cause});}
-    update(dt){if(this.state!=='playing'||!Number.isFinite(dt)||dt<=0)return;let remaining=Math.min(dt,.1);while(remaining>1e-8&&this.state==='playing'){const step=Math.min(remaining,1/120);this.step(step);remaining-=step;}}
+    update(dt){if(this.state!=='playing'||!Number.isFinite(dt)||dt<=0)return;let remaining=Math.min(dt,.1);while(remaining>1e-8&&this.state==='playing'){const step=Math.min(remaining,1/120,4/Math.max(1,paceAt(this.distance)*this.speedMultiplier+100));this.step(step);remaining-=step;}}
     step(dt){
       const p=this.player;this.time+=dt;
       this.effects.speedTime=Math.max(0,this.effects.speedTime-dt);this.effects.shieldTime=Math.max(0,this.effects.shieldTime-dt);
-      if(this.effects.speedTime===0)this.effects.speedMode=null;
-      this.baseSpeed=paceAt(this.time);this.speed=this.baseSpeed*this.speedMultiplier;
+      if(this.effects.speedTime===0){this.effects.speedMode=null;this.effects.speedFactor=1;}
+      this.baseSpeed=paceAt(this.distance);this.speed=this.baseSpeed*this.speedMultiplier;
       const dx=this.speed*dt;this.camera+=dx;this.distance+=dx/10;p.x=this.camera+this.anchor();
+      this.baseSpeed=paceAt(this.distance);this.speed=this.baseSpeed*this.speedMultiplier;
       p.invincible=Math.max(0,p.invincible-dt);p.buffer=Math.max(0,p.buffer-dt);p.coyote=Math.max(0,p.coyote-dt);
       for(const o of this.obstacles){if(o.type!=='flying'||o.expired)continue;if(o.x<this.camera+Math.max(this.width,this.speed*1.6)+180)o.active=true;if(o.active)o.x+=o.vx*dt;if(o.x<o.leftLimit)o.expired=true;}
       const oldBottom=p.y+p.h;p.vy+=GRAVITY*(p.gravityScale||1)*dt;p.y+=p.vy*dt;p.grounded=false;

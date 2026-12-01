@@ -46,9 +46,9 @@ test('all five opening coins can be collected by running without jumping',()=>{
 test('generated unobstructed ground coins are within reach of a grounded runner',()=>{
   const g=new Run(960,540,()=>.99);g.start();const land=g.platforms[1];g.camera=land.x-g.anchor()+5;g.player.y=land.y-g.player.h;g.player.vy=0;advance(g,1.2);assert.equal(g.coinCount,5);assert.equal(g.player.grounded,true);
 });
-test('faster pace still rises continuously and approaches a bounded maximum',()=>{
-  assert.equal(paceAt(0),230);assert.ok(paceAt(30)>300&&paceAt(30)<315);assert.ok(paceAt(120)>400);assert.ok(paceAt(1000)<=440);
-  let previous=paceAt(0);for(let t=1;t<=3000;t++){const current=paceAt(t/10);assert.ok(current>=previous);assert.ok(current-previous<.33);previous=current;}
+test('base pace multiplies by 1.1 at each completed 100 meters',()=>{
+  assert.equal(paceAt(0),230);assert.equal(paceAt(99.999),230);
+  for(let level=1;level<=50;level++){assert.equal(paceAt(level*100),230*Math.pow(1.1,level));assert.equal(paceAt(level*100+99.999),paceAt(level*100));assert.ok(Math.abs(paceAt(level*100)/paceAt(level*100-.001)-1.1)<1e-12);}
 });
 test('floating hazards can be run under but punish jumping into them',()=>{
   const g=run();g.coins=[];g.obstacles=[{x:g.player.x+50,y:g.base-118,w:40,h:32,type:'overhead',hit:false}];advance(g,.5);assert.equal(g.health,3);
@@ -76,14 +76,26 @@ test('each run shuffles all seven worlds and starts in a different world from th
 test('opening terrain, hazards, pickups and scenery vary while preserving the safe run-in',()=>{
   let seed=432;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};const g=new Run(960,540,random),layouts=new Set(),types=new Set(),pickups=new Set();
   for(let i=0;i<60;i++){g.start();const floor=g.platforms[0],hazard=g.obstacles[1],pickup=g.pickups[0];assert.ok(hazard.x>=g.anchor()+420);assert.ok(hazard.h<=MAX_HAZARD_HEIGHT);assert.ok(pickup.x>=hazard.x+220);assert.ok(pickup.x+pickup.w<floor.x+floor.w-150);layouts.add(JSON.stringify([floor,hazard,pickup,g.scenerySeed]));types.add(hazard.type);pickups.add(pickup.type);advance(g,1.3);assert.equal(g.health,3);assert.equal(g.coinCount,5);}
-  assert.equal(layouts.size,60);assert.equal(types.size,3);assert.equal(pickups.size,3);
+  assert.equal(layouts.size,60);assert.equal(types.size,3);assert.equal(pickups.size,4);
 });
 test('optional power-ups can be skipped by running and collected by jumping',()=>{
   const g=flat();g.pickups=[{x:g.player.x+50,y:g.base-84,w:30,h:30,type:'fast',taken:false}];advance(g,.5);assert.equal(g.speedMultiplier,1);assert.equal(g.pickups[0].taken,false);
   const jumping=flat();jumping.pickups=[{x:jumping.player.x+50,y:jumping.base-84,w:30,h:30,type:'fast',taken:false}];jumping.jump();advance(jumping,.4);assert.equal(jumping.speedMultiplier,2);assert.equal(jumping.events.filter(e=>e.type==='powerup').length,1);
 });
-test('speed power-ups are exactly double or half, replace rather than stack, and expire',()=>{
-  const g=flat();g.applyPowerup('fast');g.update(1/120);assert.equal(g.speed,g.baseSpeed*2);g.applyPowerup('fast');assert.equal(g.speedMultiplier,2);g.applyPowerup('slow');g.update(1/120);assert.equal(g.speed,g.baseSpeed*.5);advance(g,8.1);assert.equal(g.speedMultiplier,1);assert.equal(g.effects.speedMode,null);
+test('speed pickups multiply actual current speed and refresh the eight-second timer',()=>{
+  const g=flat();g.distance=300;g.update(1/120);const before=g.speed;
+  g.applyPowerup('fast');assert.equal(g.speed,before*2);g.applyPowerup('fast');assert.equal(g.speed,before*4);
+  g.applyPowerup('slow');assert.equal(g.speed,before*2);g.applyPowerup('slow');assert.equal(g.speed,before);g.applyPowerup('slow');assert.equal(g.speed,before*.5);
+  advance(g,1);g.applyPowerup('fast');assert.equal(g.effects.speedTime,8);assert.equal(g.speed,g.baseSpeed);
+  advance(g,8.1);assert.equal(g.speedMultiplier,1);assert.equal(g.effects.speedMode,null);assert.equal(g.speed,paceAt(g.distance));
+});
+test('distance milestones apply to active speed effects, then expiration restores the distance pace',()=>{
+  for(const power of [null,'fast','slow']){const g=flat();g.distance=99.99;g.time=1000;if(power)g.applyPowerup(power);const factor=g.speedMultiplier;g.update(1/120);assert.ok(g.distance>=100);assert.equal(g.baseSpeed,paceAt(100));assert.equal(g.speed,paceAt(100)*factor);g.pause();const speed=g.speed;advance(g,2);assert.equal(g.speed,speed);g.pause();if(power){advance(g,8.1);assert.equal(g.speed,paceAt(g.distance));}g.start();assert.equal(g.speed,230);}
+});
+test('heart packs restore one heart once, cap at three, and preserve other effects',()=>{
+  const g=flat();g.health=1;g.applyPowerup('fast');g.applyPowerup('shield');const factor=g.speedMultiplier;
+  g.pickups=[{x:g.player.x+4,y:g.base-38,w:30,h:30,type:'heal',taken:false}];g.update(1/120);assert.equal(g.health,2);assert.equal(g.events.filter(e=>e.type==='heal').length,1);g.update(1/120);assert.equal(g.health,2);
+  g.applyPowerup('heal');assert.equal(g.health,3);g.applyPowerup('heal');assert.equal(g.health,3);assert.equal(g.events.at(-1).amount,0);assert.equal(g.speedMultiplier,factor);assert.ok(g.effects.shieldTime>0);g.start();assert.equal(g.health,3);
 });
 test('power-up timers freeze while paused and reset for a new run',()=>{
   const g=flat();g.applyPowerup('fast');g.applyPowerup('shield');g.pause();advance(g,2);assert.equal(g.effects.speedTime,8);assert.equal(g.effects.shieldTime,6);g.pause();advance(g,.5);assert.ok(g.effects.speedTime<8);g.start();assert.equal(g.speedMultiplier,1);assert.equal(g.effects.shieldTime,0);
@@ -93,7 +105,7 @@ test('invincibility blocks collisions, catches falls, and wears off',()=>{
   const gap=run();gap.platforms[0].w=450;gap.platforms.splice(1);gap.obstacles=[];gap.applyPowerup('shield');advance(gap,2);assert.equal(gap.state,'playing');assert.equal(gap.health,3);assert.ok(gap.events.some(e=>e.type==='shieldSave'));
 });
 test('the maximum-height obstacle can be jumped at normal, half, and doubled speeds',()=>{
-  for(const time of [0,1000])for(const power of [null,'slow','fast']){const g=flat();g.time=time;g.baseSpeed=paceAt(time);if(power)g.applyPowerup(power);else g.speed=g.baseSpeed;g.obstacles=[{x:g.player.x+g.speed*.24+22,y:g.base-MAX_HAZARD_HEIGHT,w:30,h:MAX_HAZARD_HEIGHT,type:'tall',hit:false}];g.jump();advance(g,power==='slow'?1.4:.9);assert.equal(g.health,3,`time=${time} power=${power}`);}
+  for(const distance of [0,1000])for(const power of [null,'slow','fast']){const g=flat();g.distance=distance;g.baseSpeed=paceAt(distance);if(power)g.applyPowerup(power);else g.speed=g.baseSpeed;g.obstacles=[{x:g.player.x+g.speed*.24+22,y:g.base-MAX_HAZARD_HEIGHT,w:30,h:MAX_HAZARD_HEIGHT,type:'tall',hit:false}];g.jump();advance(g,power==='slow'?1.4:.9);assert.equal(g.health,3,`distance=${distance} power=${power}`);}
 });
 test('the longest uphill gap remains clearable with a double jump at half starting speed',()=>{
   const g=flat();g.platforms=[{x:-200,y:g.base,w:450,seed:1},{x:400,y:g.base-32,w:10000,seed:2}];g.applyPowerup('slow');g.jump();advance(g,.55);g.jump();advance(g,1.25);assert.equal(g.state,'playing');assert.equal(g.player.grounded,true);assert.ok(g.player.x+g.player.w>400);
@@ -103,10 +115,10 @@ test('flying hazards move toward the runner and low flights can be jumped',()=>{
   const jump=flat();jump.obstacles=[{x:jump.player.x+100,y:jump.base-40,w:38,h:24,type:'flying',vx:-80,leftLimit:0,active:false,hit:false}];jump.jump();advance(jump,.6);assert.equal(jump.health,3);
 });
 test('double speed uses substeps so narrow moving obstacles cannot be skipped',()=>{
-  const g=flat();g.time=1000;g.baseSpeed=paceAt(g.time);g.applyPowerup('fast');g.obstacles=[{x:g.player.x+43,y:g.base-38,w:12,h:38,type:'flying',vx:-100,leftLimit:0,active:true,hit:false}];g.update(.1);assert.equal(g.health,2);
+  const g=flat();g.distance=2000;g.baseSpeed=paceAt(g.distance);g.applyPowerup('fast');g.obstacles=[{x:g.player.x+43,y:g.base-38,w:12,h:38,type:'flying',vx:-100,leftLimit:0,active:true,hit:false}];g.update(.1);assert.equal(g.health,2);
 });
 test('all power-up types and varied bounded obstacle heights are generated in safe lanes',()=>{
   let seed=25;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};const g=new Run(960,540,random),types=new Set(),heights=new Set();
   for(let i=0;i<70;i++){g.camera=i*1300;g.generate();for(const o of g.obstacles){if(o.type==='tall'){assert.ok(o.h<=MAX_HAZARD_HEIGHT);heights.add(o.h);}types.add(o.type);}for(const item of g.pickups){const p=g.platforms.find(p=>item.x>=p.x&&item.x+item.w<=p.x+p.w);assert.ok(p);assert.ok(item.y+item.h<p.y-38);assert.ok(!g.obstacles.some(o=>o.x>=p.x&&o.x<p.x+p.w&&Math.abs(o.x-item.x)<160));types.add(item.type);}}
-  for(const type of ['fast','slow','shield','flying','pair','tall'])assert.ok(types.has(type));assert.ok(heights.size>5);
+  for(const type of ['fast','slow','shield','heal','flying','pair','tall'])assert.ok(types.has(type));assert.ok(heights.size>5);
 });
