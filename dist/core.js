@@ -2,7 +2,7 @@
   'use strict';
   const GRAVITY=1550,JUMP=-550,SECOND_JUMP=-490,MAX_HAZARD_HEIGHT=64,SCENE_COUNT=7;
   const POWERUPS={fast:{duration:8,multiplier:2},slow:{duration:8,multiplier:.5},shield:{duration:6},heal:{hearts:1}};
-  const paceAt=distance=>230*Math.pow(1.1,Math.floor(Math.max(0,distance)/100));
+  const paceAt=distance=>230*Math.pow(1.01,Math.floor(Math.max(0,distance)/200));
   function sceneAt(distance,order){const section=Math.floor(distance/450),t=Math.max(0,Math.min(1,(distance%450-350)/100)),at=i=>order?order[i%SCENE_COUNT]:i%SCENE_COUNT;return {from:at(section),to:at(section+1),mix:t*t*(3-2*t)};}
   function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
   class Run {
@@ -18,7 +18,7 @@
       this.platforms=[{x:-200,y:this.base,w:1580+Math.floor(this.random()*180),seed:this.scenerySeed}];
       const ox=this.anchor()+420+Math.floor(this.random()*80),kind=Math.floor(this.random()*3),h=kind===0?28:kind===1?44+Math.floor(this.random()*21):26;
       this.obstacles=[{x:this.anchor()+155+Math.floor(this.random()*70),y:this.base-118,w:40,h:32,type:'overhead',hit:false},{x:ox,y:this.base-h,w:kind===0?56:kind===1?30:28,h,type:['pair','tall','rock'][kind],hit:false}];
-      this.coins=[];this.pickups=[{x:ox+220,y:this.base-84,w:30,h:30,type:['fast','slow','shield','heal'][Math.floor(this.random()*4)],taken:false}];
+      this.coins=[];this.pickups=[{x:ox+220,y:this.base-84,w:30,h:30,type:['fast','slow','shield'][Math.floor(this.random()*3)],taken:false}];
       this.player={x:this.anchor(),y:this.base-38,w:22,h:38,vy:0,grounded:true,jumps:0,invincible:0,coyote:.1,buffer:0,gravityScale:1};
       for(let i=0;i<5;i++)this.coins.push({x:340+i*35,y:this.base-29,w:14,h:18,taken:false});this.generate();
     }
@@ -33,7 +33,7 @@
     }
     applyPowerup(type){
       if(!POWERUPS[type])return false;
-      if(type==='heal'){const before=this.health;this.health=Math.min(3,this.health+POWERUPS.heal.hearts);this.events.push({type:'heal',amount:this.health-before,x:this.player.x+10,y:this.player.y});return true;}
+      if(type==='heal'){if(this.health>=3)return false;const before=this.health;this.health=Math.min(3,this.health+POWERUPS.heal.hearts);if(this.health===3)this.pickups=this.pickups.filter(item=>item.type!=='heal');this.events.push({type:'heal',amount:this.health-before,x:this.player.x+10,y:this.player.y});return true;}
       if(type==='shield')this.effects.shieldTime=POWERUPS.shield.duration;
       else{this.effects.speedFactor=this.speedMultiplier*POWERUPS[type].multiplier;this.effects.speedMode=type;this.effects.speedTime=POWERUPS[type].duration;}
       this.speed=this.baseSpeed*this.speedMultiplier;this.events.push({type:'powerup',powerup:type,x:this.player.x+10,y:this.player.y});return true;
@@ -46,7 +46,7 @@
         const width=powerLane?620+r()*150:500+r()*260,y=this.base-Math.floor(r()*3)*16;
         const next={x:last.x+last.w+gap,y,w:width,seed:Math.floor(r()*65536)};this.platforms.push(next);
         const pattern=r(),ox=next.x+170+r()*Math.max(0,width-390);let hazard=null;
-        if(powerLane){const type=['heal','fast','heal','slow','heal','shield'][this.powerupSerial++%6];this.pickups.push({x:next.x+width*.5,y:y-84,w:30,h:30,type,taken:false});}
+        if(powerLane){const planned=['heal','fast','heal','slow','heal','shield'][this.powerupSerial++%6],type=planned==='heal'&&this.health>=3?['fast','slow','shield'][Math.floor(r()*3)]:planned;this.pickups.push({x:next.x+width*.5,y:y-84,w:30,h:30,type,taken:false});}
         else if(pattern<.2)hazard={x:ox,y:y-118,w:40,h:32,type:'overhead',hit:false};
         else if(pattern<.4)hazard={x:ox,y:y-28,w:56,h:28,type:'pair',hit:false};
         else if(pattern<.62){const h=44+Math.floor(r()*21);hazard={x:ox,y:y-h,w:30,h,type:'tall',hit:false};}
@@ -75,7 +75,7 @@
       if(p.grounded&&p.buffer>0)this.jump();
       const body={x:p.x+4,y:p.y+3,w:p.w-8,h:p.h-5};
       for(const c of this.coins){if(!c.taken&&overlap({x:body.x-4,y:body.y-4,w:body.w+8,h:body.h+8},c)){c.taken=true;this.coinCount++;this.events.push({type:'coin',x:c.x+7,y:c.y+9});}}
-      for(const item of this.pickups){if(!item.taken&&overlap(body,item)){item.taken=true;this.applyPowerup(item.type);}}
+      for(const item of this.pickups){if(!item.taken&&(item.type!=='heal'||this.health<3)&&overlap(body,item)){item.taken=true;this.applyPowerup(item.type);}}
       for(const o of this.obstacles){if(o.hit||o.expired||!overlap(body,{x:o.x+3,y:o.y+3,w:o.w-6,h:o.h-3}))continue;
         if(this.effects.shieldTime>0){o.hit=true;this.events.push({type:'shieldBlock',x:o.x+o.w/2,y:o.y+o.h/2});continue;}
         if(p.invincible===0){o.hit=true;this.health--;p.invincible=1.45;this.events.push({type:'hit',x:p.x,y:p.y+16});if(this.health<=0)this.die('obstacle');}}

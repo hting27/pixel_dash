@@ -78,6 +78,7 @@
     poly([[x,y+10],[x+8,y+2],[x+w-5,y+2],[x+w,y+8],[x+w,y+h-5],[x+8,y+h-2]],'#26364c');rect(x+9,y+5,w-17,h-10,scene===1?'#ba6e5e':scene===3?'#8fc9da':'#9586bd');rect(x+3,y+10,10,5,'#ffb088');rect(x+8,y+7,4,4,'#fff3cf');rect(x+16,y+8,6,5,'#324767');rect(x+17,y+8,4,3,'#f9df86');rect(x+11,y+h-3,w-16,3,'#d9d8c7');
   }
   function powerup(item){
+    if(item.type==='heal'&&game.health>=3)return;
     const x=Math.round(item.x-game.camera),y=Math.round(item.y+Math.sin(ambient*3+item.x)*2);if(x<-50||x>W+50)return;
     PixelDashIcons.draw(ctx,item.type,x-1,y-1,32);
   }
