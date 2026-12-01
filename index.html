@@ -9,6 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f9c94c' d='M8 2h16v4h4v22h-4v4H8v-4H4V6h4z'/%3E%3Cpath fill='%23b77b31' d='M14 8h6v16h-6z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="dist/style.css">
   <link rel="stylesheet" href="dist/extras.css">
+  <link rel="stylesheet" href="dist/powerups.css">
 </head>
 <body>
 <main id="game" aria-label="Pixel Dash endless runner">
@@ -22,7 +23,7 @@
     <div class="right-hud">
       <section class="stats" aria-label="Current run">
         <div class="stat score-stat"><span class="eyebrow">SCORE <svg id="score-crown" class="crown-icon" viewBox="0 0 24 20" aria-label="New high score" hidden><path d="M1 3h4l3 5 4-8 4 8 3-5h4l-3 13H4zM4 18h16v2H4z" fill="#e8ac35"/><path d="m4 5 4 6 4-8 4 8 4-6-2 9H6z" fill="#ffe38a"/></svg></span><strong id="score">000000</strong></div>
-        <div class="stat coin-stat"><span class="eyebrow">RUN COINS</span><strong><svg class="coin-icon" viewBox="0 0 16 18" aria-hidden="true"><path d="M4 0h8v2h2v2h2v10h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z" fill="#d99732"/><path d="M4 2h8v2h2v10h-2v2H4v-2H2V4h2z" fill="#ffd75d"/><path d="M7 5h3v8H7z" fill="#d99732"/><path d="M4 4h2v7H4z" fill="#fff1a8"/></svg><span id="coins">000</span></strong></div>
+        <div class="stat coin-stat"><span class="eyebrow">COINS</span><strong><svg class="coin-icon" viewBox="0 0 16 18" aria-hidden="true"><path d="M4 0h8v2h2v2h2v10h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z" fill="#d99732"/><path d="M4 2h8v2h2v10h-2v2H4v-2H2V4h2z" fill="#ffd75d"/><path d="M7 5h3v8H7z" fill="#d99732"/><path d="M4 4h2v7H4z" fill="#fff1a8"/></svg><span id="coins">000</span></strong></div>
       </section>
       <div class="tools">
         <button id="sound" class="icon-button" aria-label="Enable sound" title="Sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sound-waves" d="m17 9 5 6m0-6-5 6"/></svg></button>
@@ -34,8 +35,9 @@
     <div class="kicker"><span></span> AN ENDLESS WORLD AWAITS <span></span></div>
     <h1><span class="english-title">PIXEL<span class="title-dash">DASH</span></span><span class="subtitle">RUN. COLLECT. EXPLORE.</span></h1>
     <p class="intro">Jump the rocks. Run under flying hazards.<br>Every coin brings a new look.</p>
-    <button id="start" class="pixel-button"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 0h3v2h3v2h3v2h2v2h-2v2H7v2H4v2H1z"/></svg>START RUN <span>PLAY</span></button>
+    <button id="start" class="pixel-button start-only" aria-label="Start run"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 0h3v2h3v2h3v2h2v2h-2v2H7v2H4v2H1z"/></svg></button>
     <p class="start-hint">Press <kbd>SPACE</kbd> or tap to begin</p>
+    <div class="powerup-legend" aria-label="Optional power-ups"><span class="legend-fast"><b>2×</b> SPEED</span><span class="legend-slow"><b>½×</b> SLOW</span><span class="legend-shield"><svg viewBox="0 0 20 22" aria-hidden="true"><path d="M2 2 10 0l8 2v9l-3 6-5 4-5-4-3-6z"/></svg> INVINCIBLE</span><small>Jump to collect. Run past to skip.</small></div>
   </section>
   <section id="pause-menu" class="overlay dialog" hidden>
     <div class="kicker">TAKE A BREATH</div><h2>Adventure on hold.</h2><p>The world can wait a little.</p>
@@ -47,10 +49,12 @@
     <div class="kicker" id="end-kicker">ADVENTURE COMPLETE</div><h2>Next time, a little further.</h2><p id="death-reason">Take a breath, then try again.</p>
     <div class="results"><div><span>SCORE</span><strong id="final-score">0</strong></div><div><span>COINS EARNED</span><strong id="final-coins">0</strong></div><div><span>DISTANCE</span><strong id="final-distance">0<small> m</small></strong></div></div>
     <p class="banked-note">Your collected coins are already in your wallet.</p>
-    <button id="restart" class="pixel-button">RUN AGAIN <span>RETRY</span></button>
+    <button id="restart" class="pixel-button">RUN AGAIN</button>
     <button id="back" class="text-button">Back to the meadow</button>
   </section>
   <div id="jump-notice" class="jump-notice" aria-live="polite"></div>
+  <div id="effect-bar" class="effect-bar" aria-live="polite" aria-atomic="true" hidden></div>
+  <div id="incoming" class="incoming-warning" hidden><span>!</span> INCOMING</div>
   <footer class="bottom-bar">
     <div class="location"><span class="location-mark"></span><span id="scene-name">WINDY MEADOWS<small id="scene-detail">A WORLD WITHOUT END</small></span></div>
     <div class="controls"><span><kbd>SPACE</kbd> / <kbd>↑</kbd> Jump</span><i></i><span>Press again to double jump</span><i></i><span><kbd>P</kbd> Pause</span></div>
@@ -66,6 +70,6 @@
   </dialog>
   <div id="sr-status" class="sr-only" aria-live="polite"></div>
 </main>
-<script src="dist/core.js"></script><script src="dist/progress.js"></script><script src="dist/sprite.js"></script><script src="dist/game.js"></script>
+<script src="dist/core.js"></script><script src="dist/progress.js"></script><script src="dist/sprite.js"></script><script src="dist/worlds.js"></script><script src="dist/game.js"></script>
 </body>
 </html>
