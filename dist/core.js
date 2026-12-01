@@ -2,7 +2,7 @@
   'use strict';
   const GRAVITY=1550,JUMP=-550,SECOND_JUMP=-490,MAX_HAZARD_HEIGHT=64,SCENE_COUNT=7;
   const POWERUPS={fast:{duration:8,multiplier:2},slow:{duration:8,multiplier:.5},shield:{duration:6},heal:{hearts:1}};
-  const paceAt=distance=>230*Math.min(2,Math.pow(1.02,Math.floor(Math.max(0,distance)/1000)));
+  const paceAt=distance=>230*Math.min(2,Math.pow(1.02,Math.floor(Math.max(0,distance)/500)));
   function sceneAt(distance,order){const section=Math.floor(distance/450),t=Math.max(0,Math.min(1,(distance%450-350)/100)),at=i=>order?order[i%SCENE_COUNT]:i%SCENE_COUNT;return {from:at(section),to:at(section+1),mix:t*t*(3-2*t)};}
   function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
   class Run {
