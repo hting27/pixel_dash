@@ -68,6 +68,16 @@ test('seven worlds cycle with a smooth blend at every boundary',()=>{
   for(let i=0;i<7;i++){assert.equal(sceneAt(i*450).from,i);assert.equal(sceneAt(i*450+400).mix,.5);assert.equal(sceneAt(i*450+449.999).to,(i+1)%7);}
 });
 function flat(){const g=run();g.platforms[0].w=100000;g.obstacles=[];g.coins=[];g.pickups=[];g.events=[];return g;}
+test('each run shuffles all seven worlds and starts in a different world from the last run',()=>{
+  let seed=119;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};const g=new Run(960,540,random),orders=new Set();
+  for(let run=0;run<30;run++){const previous=g.sceneOrder[0];g.start();assert.notEqual(g.sceneOrder[0],previous);assert.deepEqual([...g.sceneOrder].sort(),[0,1,2,3,4,5,6]);orders.add(g.sceneOrder.join(','));for(let i=0;i<7;i++){const scene=sceneAt(i*450+400,g.sceneOrder);assert.equal(scene.from,g.sceneOrder[i]);assert.equal(scene.to,g.sceneOrder[(i+1)%7]);assert.equal(scene.mix,.5);}}
+  assert.ok(orders.size>20);
+});
+test('opening terrain, hazards, pickups and scenery vary while preserving the safe run-in',()=>{
+  let seed=432;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};const g=new Run(960,540,random),layouts=new Set(),types=new Set(),pickups=new Set();
+  for(let i=0;i<60;i++){g.start();const floor=g.platforms[0],hazard=g.obstacles[1],pickup=g.pickups[0];assert.ok(hazard.x>=g.anchor()+420);assert.ok(hazard.h<=MAX_HAZARD_HEIGHT);assert.ok(pickup.x>=hazard.x+220);assert.ok(pickup.x+pickup.w<floor.x+floor.w-150);layouts.add(JSON.stringify([floor,hazard,pickup,g.scenerySeed]));types.add(hazard.type);pickups.add(pickup.type);advance(g,1.3);assert.equal(g.health,3);assert.equal(g.coinCount,5);}
+  assert.equal(layouts.size,60);assert.equal(types.size,3);assert.equal(pickups.size,3);
+});
 test('optional power-ups can be skipped by running and collected by jumping',()=>{
   const g=flat();g.pickups=[{x:g.player.x+50,y:g.base-84,w:30,h:30,type:'fast',taken:false}];advance(g,.5);assert.equal(g.speedMultiplier,1);assert.equal(g.pickups[0].taken,false);
   const jumping=flat();jumping.pickups=[{x:jumping.player.x+50,y:jumping.base-84,w:30,h:30,type:'fast',taken:false}];jumping.jump();advance(jumping,.4);assert.equal(jumping.speedMultiplier,2);assert.equal(jumping.events.filter(e=>e.type==='powerup').length,1);

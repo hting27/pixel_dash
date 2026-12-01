@@ -3,17 +3,22 @@
   const GRAVITY=1550,JUMP=-550,SECOND_JUMP=-490,MAX_HAZARD_HEIGHT=64,SCENE_COUNT=7;
   const POWERUPS={fast:{duration:8,multiplier:2},slow:{duration:8,multiplier:.5},shield:{duration:6}};
   const paceAt=seconds=>230+210*(1-Math.exp(-Math.max(0,seconds)/65));
-  function sceneAt(distance){const section=Math.floor(distance/450),t=Math.max(0,Math.min(1,(distance%450-350)/100));return {from:section%SCENE_COUNT,to:(section+1)%SCENE_COUNT,mix:t*t*(3-2*t)};}
+  function sceneAt(distance,order){const section=Math.floor(distance/450),t=Math.max(0,Math.min(1,(distance%450-350)/100)),at=i=>order?order[i%SCENE_COUNT]:i%SCENE_COUNT;return {from:at(section),to:at(section+1),mix:t*t*(3-2*t)};}
   function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
   class Run {
     constructor(width=960,height=540,random=Math.random){this.random=random;this.resize(width,height);this.reset();}
     resize(width,height){const old=this.base;this.width=width;this.height=height;this.base=height-128;if(old!==undefined){const d=this.base-old;for(const list of [this.platforms,this.coins,this.obstacles,this.pickups])for(const item of list||[])item.y+=d;if(this.player)this.player.y+=d;}}
     reset(){
+      const previousScene=this.sceneOrder?.[0];this.sceneOrder=Array.from({length:SCENE_COUNT},(_,i)=>i);
+      for(let i=SCENE_COUNT-1;i>0;i--){const j=Math.floor(this.random()*(i+1));[this.sceneOrder[i],this.sceneOrder[j]]=[this.sceneOrder[j],this.sceneOrder[i]];}
+      if(this.sceneOrder[0]===previousScene)[this.sceneOrder[0],this.sceneOrder[1]]=[this.sceneOrder[1],this.sceneOrder[0]];
+      this.scenerySeed=Math.floor(this.random()*65536);
       this.camera=0;this.distance=0;this.time=0;this.baseSpeed=paceAt(0);this.speed=this.baseSpeed;this.health=3;this.coinCount=0;this.score=0;this.state='ready';this.cause='';this.events=[];this.platformSerial=0;this.powerupSerial=1;
       this.effects={speedMode:null,speedTime:0,shieldTime:0};
-      this.platforms=[{x:-200,y:this.base,w:1600,seed:1}];
-      this.obstacles=[{x:365,y:this.base-118,w:40,h:32,type:'overhead',hit:false},{x:610,y:this.base-28,w:56,h:28,type:'pair',hit:false},{x:1030,y:this.base-64,w:30,h:64,type:'tall',hit:false}];
-      this.coins=[];this.pickups=[{x:820,y:this.base-84,w:30,h:30,type:'fast',taken:false}];
+      this.platforms=[{x:-200,y:this.base,w:1580+Math.floor(this.random()*180),seed:this.scenerySeed}];
+      const ox=this.anchor()+420+Math.floor(this.random()*80),kind=Math.floor(this.random()*3),h=kind===0?28:kind===1?44+Math.floor(this.random()*21):26;
+      this.obstacles=[{x:this.anchor()+155+Math.floor(this.random()*70),y:this.base-118,w:40,h:32,type:'overhead',hit:false},{x:ox,y:this.base-h,w:kind===0?56:kind===1?30:28,h,type:['pair','tall','rock'][kind],hit:false}];
+      this.coins=[];this.pickups=[{x:ox+220,y:this.base-84,w:30,h:30,type:['fast','slow','shield'][Math.floor(this.random()*3)],taken:false}];
       this.player={x:this.anchor(),y:this.base-38,w:22,h:38,vy:0,grounded:true,jumps:0,invincible:0,coyote:.1,buffer:0,gravityScale:1};
       for(let i=0;i<5;i++)this.coins.push({x:340+i*35,y:this.base-29,w:14,h:18,taken:false});this.generate();
     }

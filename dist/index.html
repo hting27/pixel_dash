@@ -17,9 +17,10 @@
   <div class="vignette" aria-hidden="true"></div>
   <header class="hud">
     <section class="health-panel" aria-label="Health">
-      <div class="eyebrow">LIFE <span class="live-label">KEEP YOUR HEART IN IT</span></div>
+      <div class="eyebrow">LIFE</div>
       <div id="hearts" class="hearts" aria-label="3 hearts remaining"></div>
     </section>
+    <section class="best-panel stat" aria-label="Best score"><span class="eyebrow">BEST</span><strong id="best-score">0</strong></section>
     <div class="right-hud">
       <section class="stats" aria-label="Current run">
         <div class="stat score-stat"><span class="eyebrow">SCORE <svg id="score-crown" class="crown-icon" viewBox="0 0 24 20" aria-label="New high score" hidden><path d="M1 3h4l3 5 4-8 4 8 3-5h4l-3 13H4zM4 18h16v2H4z" fill="#e8ac35"/><path d="m4 5 4 6 4-8 4 8 4-6-2 9H6z" fill="#ffe38a"/></svg></span><strong id="score">000000</strong></div>
@@ -32,12 +33,9 @@
     </div>
   </header>
   <section id="menu" class="overlay menu">
-    <div class="kicker"><span></span> AN ENDLESS WORLD AWAITS <span></span></div>
-    <h1><span class="english-title">PIXEL<span class="title-dash">DASH</span></span><span class="subtitle">RUN. COLLECT. EXPLORE.</span></h1>
-    <p class="intro">Jump the rocks. Run under flying hazards.<br>Every coin brings a new look.</p>
+    <h1><span class="english-title">PIXEL<span class="title-dash">DASH</span></span></h1>
     <button id="start" class="pixel-button start-only" aria-label="Start run"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 0h3v2h3v2h3v2h2v2h-2v2H7v2H4v2H1z"/></svg></button>
     <p class="start-hint">Press <kbd>SPACE</kbd> or tap to begin</p>
-    <div class="powerup-legend" aria-label="Optional power-ups"><span class="legend-fast"><b>2×</b> SPEED</span><span class="legend-slow"><b>½×</b> SLOW</span><span class="legend-shield"><svg viewBox="0 0 20 22" aria-hidden="true"><path d="M2 2 10 0l8 2v9l-3 6-5 4-5-4-3-6z"/></svg> INVINCIBLE</span><small>Jump to collect. Run past to skip.</small></div>
   </section>
   <section id="pause-menu" class="overlay dialog" hidden>
     <div class="kicker">TAKE A BREATH</div><h2>Adventure on hold.</h2><p>The world can wait a little.</p>
@@ -50,16 +48,11 @@
     <div class="results"><div><span>SCORE</span><strong id="final-score">0</strong></div><div><span>COINS EARNED</span><strong id="final-coins">0</strong></div><div><span>DISTANCE</span><strong id="final-distance">0<small> m</small></strong></div></div>
     <p class="banked-note">Your collected coins are already in your wallet.</p>
     <button id="restart" class="pixel-button">RUN AGAIN</button>
-    <button id="back" class="text-button">Back to the meadow</button>
+    <button id="back" class="text-button">Back to menu</button>
   </section>
   <div id="jump-notice" class="jump-notice" aria-live="polite"></div>
   <div id="effect-bar" class="effect-bar" aria-live="polite" aria-atomic="true" hidden></div>
   <div id="incoming" class="incoming-warning" hidden><span>!</span> INCOMING</div>
-  <footer class="bottom-bar">
-    <div class="location"><span class="location-mark"></span><span id="scene-name">WINDY MEADOWS<small id="scene-detail">A WORLD WITHOUT END</small></span></div>
-    <div class="controls"><span><kbd>SPACE</kbd> / <kbd>↑</kbd> Jump</span><i></i><span>Press again to double jump</span><i></i><span><kbd>P</kbd> Pause</span></div>
-    <div class="best"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h10v2h3v6h-3v2h-3v3h3v3H5v-3h3v-3H5v-2H2V4h3zm0 4H4v2h1zm10 0v2h1V6z"/></svg><span>BEST <strong id="best-score">0</strong></span></div>
-  </footer>
   <button id="shop-open" class="shop-launch" aria-label="Open outfit shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V4h8v3m-11 0h14l2 14H3z"/></svg><span>OUTFIT SHOP<small><span id="wallet">0</span> COINS</small></span></button>
   <button id="mobile-jump" class="mobile-jump" aria-label="Jump or double jump" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v15"/></svg><span>JUMP</span></button>
   <dialog id="shop" class="shop-dialog" aria-labelledby="shop-title" aria-describedby="shop-description">
@@ -70,6 +63,6 @@
   </dialog>
   <div id="sr-status" class="sr-only" aria-live="polite"></div>
 </main>
-<script src="core.js"></script><script src="progress.js"></script><script src="sprite.js"></script><script src="worlds.js"></script><script src="game.js"></script>
+<script src="core.js"></script><script src="progress.js"></script><script src="sprite.js"></script><script src="worlds.js"></script><script src="icons.js"></script><script src="game.js"></script>
 </body>
 </html>
