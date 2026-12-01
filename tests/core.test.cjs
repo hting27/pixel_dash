@@ -46,9 +46,10 @@ test('all five opening coins can be collected by running without jumping',()=>{
 test('generated unobstructed ground coins are within reach of a grounded runner',()=>{
   const g=new Run(960,540,()=>.99);g.start();const land=g.platforms[1];g.camera=land.x-g.anchor()+5;g.player.y=land.y-g.player.h;g.player.vy=0;advance(g,1.2);assert.equal(g.coinCount,5);assert.equal(g.player.grounded,true);
 });
-test('base pace multiplies by 1.01 at each completed 200 meters',()=>{
-  assert.equal(paceAt(0),230);assert.equal(paceAt(100),230);assert.equal(paceAt(199.999),230);
-  for(let level=1;level<=50;level++){assert.equal(paceAt(level*200),230*Math.pow(1.01,level));assert.equal(paceAt(level*200+199.999),paceAt(level*200));assert.ok(Math.abs(paceAt(level*200)/paceAt(level*200-.001)-1.01)<1e-12);}
+test('base pace multiplies by 1.02 every 1000 meters and caps at twice the initial pace',()=>{
+  assert.equal(paceAt(0),230);assert.equal(paceAt(200),230);assert.equal(paceAt(999.999),230);
+  for(let level=1;level<=50;level++){assert.equal(paceAt(level*1000),230*Math.min(2,Math.pow(1.02,level)));assert.equal(paceAt(level*1000+999.999),paceAt(level*1000));assert.ok(paceAt(level*1000)<=460);}
+  assert.ok(paceAt(35999.999)<460);assert.equal(paceAt(36000),460);assert.equal(paceAt(1000000000),460);
 });
 test('floating hazards can be run under but punish jumping into them',()=>{
   const g=run();g.coins=[];g.obstacles=[{x:g.player.x+50,y:g.base-118,w:40,h:32,type:'overhead',hit:false}];advance(g,.5);assert.equal(g.health,3);
@@ -90,7 +91,10 @@ test('speed pickups multiply actual current speed and refresh the eight-second t
   advance(g,8.1);assert.equal(g.speedMultiplier,1);assert.equal(g.effects.speedMode,null);assert.equal(g.speed,paceAt(g.distance));
 });
 test('distance milestones apply to active speed effects, then expiration restores the distance pace',()=>{
-  for(const power of [null,'fast','slow']){const g=flat();g.distance=199.99;g.time=1000;if(power)g.applyPowerup(power);const factor=g.speedMultiplier;g.update(1/120);assert.ok(g.distance>=200);assert.equal(g.baseSpeed,paceAt(200));assert.equal(g.speed,paceAt(200)*factor);g.pause();const speed=g.speed;advance(g,2);assert.equal(g.speed,speed);g.pause();if(power){advance(g,8.1);assert.equal(g.speed,paceAt(g.distance));}g.start();assert.equal(g.speed,230);}
+  for(const power of [null,'fast','slow']){const g=flat();g.distance=999.99;g.time=1000;if(power)g.applyPowerup(power);const factor=g.speedMultiplier;g.update(1/120);assert.ok(g.distance>=1000);assert.equal(g.baseSpeed,paceAt(1000));assert.equal(g.speed,paceAt(1000)*factor);g.pause();const speed=g.speed;advance(g,2);assert.equal(g.speed,speed);g.pause();if(power){advance(g,8.1);assert.equal(g.speed,paceAt(g.distance));}g.start();assert.equal(g.speed,230);}
+});
+test('the distance cap preserves current-speed pickups and restores capped pace on expiry',()=>{
+  const g=flat();g.distance=36000;g.update(1/120);assert.equal(g.speed,460);g.applyPowerup('fast');assert.equal(g.speed,920);g.applyPowerup('slow');assert.equal(g.speed,460);g.applyPowerup('slow');assert.equal(g.speed,230);advance(g,8.1);assert.equal(g.baseSpeed,460);assert.equal(g.speed,460);
 });
 test('heart packs restore one heart once, cap at three, and preserve other effects',()=>{
   const g=flat();g.health=1;g.applyPowerup('fast');g.applyPowerup('shield');const factor=g.speedMultiplier;
