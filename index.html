@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#b8c9ed">
+  <meta name="description" content="Run across endless pixel worlds, collect coins, and unlock your next adventure outfit. Meadows, volcanoes, and the moon await.">
+  <title>PIXEL DASH · Endless Adventure</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f9c94c' d='M8 2h16v4h4v22h-4v4H8v-4H4V6h4z'/%3E%3Cpath fill='%23b77b31' d='M14 8h6v16h-6z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="dist/style.css">
+  <link rel="stylesheet" href="dist/extras.css">
+</head>
+<body>
+<main id="game" aria-label="Pixel Dash endless runner">
+  <canvas id="world" aria-label="Side-scrolling pixel adventure"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <header class="hud">
+    <section class="health-panel" aria-label="Health">
+      <div class="eyebrow">LIFE <span class="live-label">KEEP YOUR HEART IN IT</span></div>
+      <div id="hearts" class="hearts" aria-label="3 hearts remaining"></div>
+    </section>
+    <div class="right-hud">
+      <section class="stats" aria-label="Current run">
+        <div class="stat score-stat"><span class="eyebrow">SCORE <svg id="score-crown" class="crown-icon" viewBox="0 0 24 20" aria-label="New high score" hidden><path d="M1 3h4l3 5 4-8 4 8 3-5h4l-3 13H4zM4 18h16v2H4z" fill="#e8ac35"/><path d="m4 5 4 6 4-8 4 8 4-6-2 9H6z" fill="#ffe38a"/></svg></span><strong id="score">000000</strong></div>
+        <div class="stat coin-stat"><span class="eyebrow">RUN COINS</span><strong><svg class="coin-icon" viewBox="0 0 16 18" aria-hidden="true"><path d="M4 0h8v2h2v2h2v10h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z" fill="#d99732"/><path d="M4 2h8v2h2v10h-2v2H4v-2H2V4h2z" fill="#ffd75d"/><path d="M7 5h3v8H7z" fill="#d99732"/><path d="M4 4h2v7H4z" fill="#fff1a8"/></svg><span id="coins">000</span></strong></div>
+      </section>
+      <div class="tools">
+        <button id="sound" class="icon-button" aria-label="Enable sound" title="Sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sound-waves" d="m17 9 5 6m0-6-5 6"/></svg></button>
+        <button id="pause" class="icon-button" aria-label="Pause game" title="Pause (P)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zm7 0h3v14h-3z"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <section id="menu" class="overlay menu">
+    <div class="kicker"><span></span> AN ENDLESS WORLD AWAITS <span></span></div>
+    <h1><span class="english-title">PIXEL<span class="title-dash">DASH</span></span><span class="subtitle">RUN. COLLECT. EXPLORE.</span></h1>
+    <p class="intro">Jump the rocks. Run under flying hazards.<br>Every coin brings a new look.</p>
+    <button id="start" class="pixel-button"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 0h3v2h3v2h3v2h2v2h-2v2H7v2H4v2H1z"/></svg>START RUN <span>PLAY</span></button>
+    <p class="start-hint">Press <kbd>SPACE</kbd> or tap to begin</p>
+  </section>
+  <section id="pause-menu" class="overlay dialog" hidden>
+    <div class="kicker">TAKE A BREATH</div><h2>Adventure on hold.</h2><p>The world can wait a little.</p>
+    <button id="resume" class="pixel-button">KEEP RUNNING <span>RESUME</span></button>
+    <button id="pause-restart" class="text-button">Start a new run</button>
+  </section>
+  <section id="gameover" class="overlay dialog" hidden aria-live="polite">
+    <svg id="result-crown" class="result-crown" viewBox="0 0 24 20" aria-label="New personal best crown" hidden><path d="M1 3h4l3 5 4-8 4 8 3-5h4l-3 13H4zM4 18h16v2H4z" fill="#a67432"/><path d="m4 5 4 6 4-8 4 8 4-6-2 9H6z" fill="#ffcf60"/><path d="M11 10h2v3h-2z" fill="#e87576"/></svg>
+    <div class="kicker" id="end-kicker">ADVENTURE COMPLETE</div><h2>Next time, a little further.</h2><p id="death-reason">Take a breath, then try again.</p>
+    <div class="results"><div><span>SCORE</span><strong id="final-score">0</strong></div><div><span>COINS EARNED</span><strong id="final-coins">0</strong></div><div><span>DISTANCE</span><strong id="final-distance">0<small> m</small></strong></div></div>
+    <p class="banked-note">Your collected coins are already in your wallet.</p>
+    <button id="restart" class="pixel-button">RUN AGAIN <span>RETRY</span></button>
+    <button id="back" class="text-button">Back to the meadow</button>
+  </section>
+  <div id="jump-notice" class="jump-notice" aria-live="polite"></div>
+  <footer class="bottom-bar">
+    <div class="location"><span class="location-mark"></span><span id="scene-name">WINDY MEADOWS<small id="scene-detail">A WORLD WITHOUT END</small></span></div>
+    <div class="controls"><span><kbd>SPACE</kbd> / <kbd>↑</kbd> Jump</span><i></i><span>Press again to double jump</span><i></i><span><kbd>P</kbd> Pause</span></div>
+    <div class="best"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h10v2h3v6h-3v2h-3v3h3v3H5v-3h3v-3H5v-2H2V4h3zm0 4H4v2h1zm10 0v2h1V6z"/></svg><span>BEST <strong id="best-score">0</strong></span></div>
+  </footer>
+  <button id="shop-open" class="shop-launch" aria-label="Open outfit shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V4h8v3m-11 0h14l2 14H3z"/></svg><span>OUTFIT SHOP<small><span id="wallet">0</span> COINS</small></span></button>
+  <button id="mobile-jump" class="mobile-jump" aria-label="Jump or double jump" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v15"/></svg><span>JUMP</span></button>
+  <dialog id="shop" class="shop-dialog" aria-labelledby="shop-title" aria-describedby="shop-description">
+    <header class="shop-header"><div><div class="kicker">THE TRAIL OUTFITTER</div><h2 id="shop-title">A new look. More adventure.</h2><p id="shop-description">Collect coins on your runs. Make every outfit yours.</p></div><button id="shop-close" class="icon-button" aria-label="Close shop">✕</button></header>
+    <div class="shop-layout"><aside class="fitting-room"><div class="preview-stage"><canvas id="outfit-preview" width="180" height="210" aria-label="Equipped outfit preview"></canvas></div><span class="eyebrow">NOW WEARING</span><strong id="equipped-name">Trail Explorer</strong><div class="wallet-box"><span>YOUR WALLET</span><strong><svg class="coin-icon" viewBox="0 0 16 18" aria-hidden="true"><path d="M4 0h8v2h2v2h2v10h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z" fill="#e0a23c"/><path d="M4 2h8v2h2v10h-2v2H4v-2H2V4h2z" fill="#ffdb65"/><path d="M7 5h3v8H7z" fill="#c88b32"/></svg><span id="shop-wallet">0</span></strong></div><p class="save-note" id="save-note">Wallet, outfits, and best score are saved on this browser.</p></aside><div id="outfits" class="outfit-grid"></div></div>
+    <p id="shop-message" class="shop-message" role="status">Choose an outfit to unlock or equip.</p>
+    <footer class="shop-footer"><span>All outfits are cosmetic.</span><span>Keep running. Keep collecting.</span></footer>
+  </dialog>
+  <div id="sr-status" class="sr-only" aria-live="polite"></div>
+</main>
+<script src="dist/core.js"></script><script src="dist/progress.js"></script><script src="dist/sprite.js"></script><script src="dist/game.js"></script>
+</body>
+</html>

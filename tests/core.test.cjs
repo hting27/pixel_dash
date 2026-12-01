@@ -41,14 +41,27 @@ test('endless generator keeps gap widths and elevation changes within jump range
   }
 });
 test('all five opening coins can be collected by running without jumping',()=>{
-  const g=run();advance(g,2);assert.equal(g.player.grounded,true);assert.equal(g.player.jumps,0);assert.equal(g.coinCount,5);assert.equal(g.health,3);
+  const g=run();advance(g,1.3);assert.equal(g.player.grounded,true);assert.equal(g.player.jumps,0);assert.equal(g.coinCount,5);assert.equal(g.health,3);
 });
 test('generated unobstructed ground coins are within reach of a grounded runner',()=>{
   const g=new Run(960,540,()=>.99);g.start();const land=g.platforms[1];g.camera=land.x-g.anchor()+5;g.player.y=land.y-g.player.h;g.player.vy=0;advance(g,1.2);assert.equal(g.coinCount,5);assert.equal(g.player.grounded,true);
 });
-test('pace starts slow, rises continuously, and approaches a bounded maximum',()=>{
-  assert.equal(paceAt(0),160);assert.ok(paceAt(30)>210&&paceAt(30)<225);assert.ok(paceAt(120)>300);assert.ok(paceAt(1000)<=340);
-  let previous=paceAt(0);for(let t=1;t<=3000;t++){const current=paceAt(t/10);assert.ok(current>=previous);assert.ok(current-previous<.25);previous=current;}
+test('faster pace still rises continuously and approaches a bounded maximum',()=>{
+  assert.equal(paceAt(0),230);assert.ok(paceAt(30)>300&&paceAt(30)<315);assert.ok(paceAt(120)>400);assert.ok(paceAt(1000)<=440);
+  let previous=paceAt(0);for(let t=1;t<=3000;t++){const current=paceAt(t/10);assert.ok(current>=previous);assert.ok(current-previous<.33);previous=current;}
+});
+test('floating hazards can be run under but punish jumping into them',()=>{
+  const g=run();g.coins=[];g.obstacles=[{x:g.player.x+50,y:g.base-118,w:40,h:32,type:'overhead',hit:false}];advance(g,.5);assert.equal(g.health,3);
+  g.start();g.coins=[];g.obstacles=[{x:g.player.x+45,y:g.base-118,w:40,h:32,type:'overhead',hit:false}];g.jump();advance(g,.4);assert.equal(g.health,2);
+});
+test('a connected ground pair is cleared by one well-timed jump',()=>{
+  const g=run();g.coins=[];g.obstacles=[{x:g.player.x+75,y:g.base-28,w:56,h:28,type:'pair',hit:false}];g.jump();advance(g,.8);assert.equal(g.health,3);assert.equal(g.player.grounded,true);
+  g.start();g.obstacles=[{x:g.player.x+30,y:g.base-28,w:56,h:28,type:'pair',hit:false}];advance(g,.4);assert.equal(g.health,2);
+});
+test('generated patterns include floating and connected hazards with safe platform margins',()=>{
+  let seed=77;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};const g=new Run(960,540,random);const types=new Set();
+  for(let i=0;i<60;i++){g.camera=i*1200;g.generate();for(const o of g.obstacles){if(o.x<880)continue;types.add(o.type);const p=g.platforms.find(p=>o.x>=p.x&&o.x+o.w<=p.x+p.w);assert.ok(p);assert.ok(o.x-p.x>=120-1e-8);assert.ok(p.x+p.w-o.x-o.w>=100);if(o.type==='overhead')assert.ok(p.y-o.y-o.h>=80);}}
+  assert.ok(types.has('overhead'));assert.ok(types.has('pair'));
 });
 test('worlds cycle meadow, volcano, moon with a smooth blend at each boundary',()=>{
   assert.deepEqual(sceneAt(0),{from:0,to:1,mix:0});assert.equal(sceneAt(350).mix,0);assert.equal(sceneAt(400).mix,.5);assert.ok(sceneAt(449.99).mix>.9999);assert.deepEqual(sceneAt(450),{from:1,to:2,mix:0});assert.equal(sceneAt(850).mix,.5);assert.equal(sceneAt(900).from,2);assert.equal(sceneAt(1350).from,0);
